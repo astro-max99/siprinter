@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiPrinter MTs — Manajemen Tinta, Masalah & Kelayakan Printer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 118, 110, 0.25);
+    }
+    .cmyk-dot-B { background-color: #1e293b; }
+    .cmyk-dot-C { background-color: #06b6d4; }
+    .cmyk-dot-M { background-color: #ec4899; }
+    .cmyk-dot-Y { background-color: #eab308; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="printer" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">SiPrinter MTs</h1>
+            <p class="text-xs text-slate-500 truncate">Pencatatan Tinta CMYK, Masalah &amp; Analisis Kelayakan</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-export-csv" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition" title="Unduh Laporan CSV">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-teal-700"></i>
+            <span>Ekspor CSV</span>
+          </button>
+          <button id="btn-backup-menu" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition" title="Backup &amp; Restore Data">
+            <i data-lucide="database" class="w-4 h-4 text-teal-700"></i>
+            <span class="hidden sm:inline">Backup Data</span>
+          </button>
+          <button id="btn-open-add-printer" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah Printer</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-3 pt-1 no-scrollbar" aria-label="Navigasi Utama">
+        <button data-tab="dashboard" class="tab-btn active inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard</span>
+        </button>
+        <button data-tab="printers" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Data Printer</span>
+        </button>
+        <button data-tab="ink" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="droplet" class="w-4 h-4"></i>
+          <span>Catat Tinta CMYK</span>
+        </button>
+        <button data-tab="issues" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="wrench" class="w-4 h-4"></i>
+          <span>Masalah &amp; Solusi</span>
+        </button>
+        <button data-tab="analysis" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>Analisis Kelayakan</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4" id="dashboard-kpis"></div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Status Kelayakan Perangkat</h2>
+              <p class="text-xs text-slate-500">Ringkasan kondisi seluruh printer MTs</p>
+            </div>
+            <span class="text-xs font-medium text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">Real-time</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-health"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Total Pengisian Tinta CMYK</h2>
+              <p class="text-xs text-slate-500">Akumulasi pengisian ulang per warna (Black, Cyan, Magenta, Yellow)</p>
+            </div>
+            <span class="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full" id="total-ink-badge">0x isi</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-ink"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Priority Attention & Recent Activity -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i>
+              <span>Perangkat Butuh Perhatian</span>
+            </h2>
+            <button data-goto="analysis" class="text-xs font-semibold text-teal-700 hover:underline">Lihat Analisis &rarr;</button>
+          </div>
+          <div id="dashboard-attention-list" class="space-y-3"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="history" class="w-4 h-4 text-teal-600"></i>
+              <span>Aktivitas Tinta &amp; Masalah Terbaru</span>
+            </h2>
+            <button data-goto="ink" class="text-xs font-semibold text-teal-700 hover:underline">Catat Tinta &rarr;</button>
+          </div>
+          <div id="dashboard-recent-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DATA PRINTER -->
+    <section id="view-printers" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Daftar Perangkat Printer MTs</h2>
+            <p class="text-xs text-slate-500">Input manual merk, tipe, ruangan, dan pantau status masing-masing unit.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:w-56">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="filter-printer-search" type="text" placeholder="Cari nama, merk, ruang..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+            </div>
+            <select id="filter-printer-brand" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="ALL">Semua Merk</option>
+              <option value="Epson">Epson</option>
+              <option value="Canon">Canon</option>
+              <option value="HP">HP</option>
+              <option value="Brother">Brother</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+            <select id="filter-printer-status" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="ALL">Semua Status</option>
+              <option value="LAYAK">Masih Layak</option>
+              <option value="SERVIS">Perlu Diservis</option>
+              <option value="GANTI">Harus Diganti</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="printer-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: CATAT TINTA CMYK -->
+    <section id="view-ink" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form Pengisian Tinta -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit">
+          <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+            <i data-lucide="droplet" class="w-5 h-5 text-teal-700"></i>
+            <span>Catat Pengisian Ulang Tinta</span>
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">Pilih printer dan centang warna tinta (Black, Cyan, Magenta, Yellow) yang diisi ulang.</p>
+
+          <form id="form-ink-refill" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Printer *</label>
+              <select id="ink-printer-id" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500 outline-none"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pengisian *</label>
+                <input id="ink-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Volume / Takaran</label>
+                <input id="ink-volume" type="text" placeholder="Contoh: 70 ml / 1 botol" value="70 ml (1 botol)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-2">Warna Tinta yang Diisi *</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="flex items-center gap-2.5 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition">
+                  <input type="checkbox" name="ink-color" value="Black" class="w-4 h-4 accent-slate-800" />
+                  <span class="w-4 h-4 rounded-full cmyk-dot-B shrink-0"></span>
+                  <span class="text-sm font-medium text-slate-800">Black (Hitam)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-cyan-50/40 transition">
+                  <input type="checkbox" name="ink-color" value="Cyan" class="w-4 h-4 accent-cyan-600" />
+                  <span class="w-4 h-4 rounded-full cmyk-dot-C shrink-0"></span>
+                  <span class="text-sm font-medium text-slate-800">Cyan (Biru)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-pink-50/40 transition">
+                  <input type="checkbox" name="ink-color" value="Magenta" class="w-4 h-4 accent-pink-600" />
+                  <span class="w-4 h-4 rounded-full cmyk-dot-M shrink-0"></span>
+                  <span class="text-sm font-medium text-slate-800">Magenta (Merah)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-yellow-50/40 transition">
+                  <input type="checkbox" name="ink-color" value="Yellow" class="w-4 h-4 accent-yellow-500" />
+                  <span class="w-4 h-4 rounded-full cmyk-dot-Y shrink-0"></span>
+                  <span class="text-sm font-medium text-slate-800">Yellow (Kuning)</span>
+                </label>
+              </div>
+              <p id="ink-color-error" class="hidden text-xs text-rose-600 mt-1">Pilih minimal satu warna tinta.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Petugas / Operator</label>
+                <input id="ink-operator" type="text" placeholder="Nama petugas TU/Lab" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Tinta</label>
+                <input id="ink-type-note" type="text" placeholder="Original / Compatible" value="Original" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan</label>
+              <input id="ink-notes" type="text" placeholder="Opsional: mis. setelah cetak soal UTS" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Simpan Catatan Tinta</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Tabel Riwayat Pengisian Tinta -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Riwayat Pengisian Tinta</h2>
+                <p class="text-xs text-slate-500">Tercatat rapi per tanggal, printer, dan warna CMYK.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="filter-ink-printer" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
+                <select id="filter-ink-color" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
+                  <option value="ALL">Semua Warna</option>
+                  <option value="Black">Black</option>
+                  <option value="Cyan">Cyan</option>
+                  <option value="Magenta">Magenta</option>
+                  <option value="Yellow">Yellow</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Ringkasan CMYK per filter -->
+            <div id="ink-summary-pills" class="grid grid-cols-4 gap-2 mb-4"></div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
+                    <th class="py-2.5 pr-3">Tanggal</th>
+                    <th class="py-2.5 pr-3">Printer</th>
+                    <th class="py-2.5 pr-3">Warna</th>
+                    <th class="py-2.5 pr-3">Takaran &amp; Ket.</th>
+                    <th class="py-2.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="ink-history-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MASALAH & SOLUSI OTOMATIS -->
+    <section id="view-issues" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form Input Masalah + Live Brand Solution -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit">
+          <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+            <i data-lucide="wrench" class="w-5 h-5 text-teal-700"></i>
+            <span>Laporkan Masalah Printer</span>
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">Pilih printer &amp; gejala masalah untuk mendapatkan solusi otomatis standar merk.</p>
+
+          <form id="form-issue-log" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Printer *</label>
+              <select id="issue-printer-id" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500 outline-none"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Kejadian *</label>
+                <input id="issue-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tingkat Keparahan *</label>
+                <select id="issue-severity" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                  <option value="Ringan">Ringan (Perawatan/Cleaning)</option>
+                  <option value="Sedang">Sedang (Butuh Penyetelan/Reset)</option>
+                  <option value="Berat">Berat (Hardware/Head/Error Kritis)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Gejala Masalah *</label>
+              <select id="issue-category" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                <option value="bergaris">Hasil Cetak Bergaris / Putus-putus / Pudar</option>
+                <option value="tinta_tidak_keluar">Tinta Tidak Keluar / Masuk Angin</option>
+                <option value="paper_jam">Kertas Macet (Paper Jam) / Tarikan Miring</option>
+                <option value="blinking_absorber">Lampu Berkedip / Error Ink Pad / Absorber Penuh</option>
+                <option value="head_error">Error Printhead / Cartridge Tidak Terbaca</option>
+                <option value="koneksi">Printer Offline / Tidak Terdeteksi PC</option>
+                <option value="lainnya">Masalah Lainnya (Ketik Gejala di Bawah)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Detail Masalah *</label>
+              <textarea id="issue-description" rows="2" required placeholder="Contoh: Tinta warna cyan bergaris saat mencetak dokumen berwarna, atau muncul kode error E08..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none"></textarea>
+            </div>
+
+            <!-- Live Auto-Solution Preview Box -->
+            <div id="live-solution-box" class="rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-teal-900 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-teal-700"></i>
+                  <span id="live-solution-title">Solusi Otomatis Standar Merk</span>
+                </span>
+                <span id="live-solution-brand-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-teal-700 text-white">Epson</span>
+              </div>
+              <ol id="live-solution-steps" class="list-decimal list-inside text-xs text-slate-700 space-y-1"></ol>
+              <p id="live-solution-escalation" class="text-[11px] font-medium text-amber-800 bg-amber-100/70 px-2.5 py-1.5 rounded-lg"></p>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+              <span>Simpan Masalah &amp; Solusi</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar Riwayat Masalah & Status Penanganan -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Log Masalah &amp; Solusi Standar</h2>
+                <p class="text-xs text-slate-500">Tandai selesai jika sudah ditangani agar skor kelayakan printer terbarui.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="filter-issue-printer" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
+                <select id="filter-issue-status" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
+                  <option value="ALL">Semua Status</option>
+                  <option value="Belum Ditangani">Belum Ditangani</option>
+                  <option value="Selesai">Selesai</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="issues-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ANALISIS KELAYAKAN -->
+    <section id="view-analysis" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Analisis Kelayakan Perangkat Printer MTs</h2>
+            <p class="text-xs text-slate-500">Evaluasi otomatis untuk keputusan: <strong>Masih Layak</strong>, <strong>Perlu Diservis</strong>, atau <strong>Harus Mengganti Printer</strong>.</p>
+          </div>
+          <button onclick="window.print()" class="no-print inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Cetak Laporan</span>
+          </button>
+        </div>
+
+        <!-- Metodologi Penilaian Transparan -->
+        <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="flex items-start gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1 shrink-0"></span>
+            <div><strong class="text-slate-800">Masih Layak (Skor 75–100):</strong> Performa baik, tidak ada kendala kritis aktif. Cukup perawatan rutin &amp; isi ulang tinta.</div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mt-1 shrink-0"></span>
+            <div><strong class="text-slate-800">Perlu Diservis (Skor 45–74):</strong> Ada kendala aktif atau gangguan berulang yang masih ekonomis untuk diperbaiki/servis.</div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 mt-1 shrink-0"></span>
+            <div><strong class="text-slate-800">Harus Mengganti (Skor 0–44):</strong> Kerusakan berat/kronis berulang atau usia lanjut tidak efisien; disarankan pengadaan baru.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="analysis-cards-list" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: Tambah / Edit Printer -->
+  <div id="modal-printer" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-printer-title" class="text-base font-bold text-slate-900">Tambah Data Printer</h3>
+        <button id="btn-close-printer-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-printer" class="space-y-3.5">
+        <input type="hidden" id="printer-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Merk Printer *</label>
+            <select id="printer-brand" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="Epson">Epson</option>
+              <option value="Canon">Canon</option>
+              <option value="HP">HP</option>
+              <option value="Brother">Brother</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Model / Tipe Printer *</label>
+            <input id="printer-model" type="text" required placeholder="Contoh: L3210, G2010, Ink Tank 315" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Aset / Nama Unit *</label>
+            <input id="printer-code" type="text" required placeholder="Contoh: PRT-TU-01" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi / Ruangan MTs *</label>
+            <input id="printer-location" type="text" required placeholder="Contoh: Ruang TU, Ruang Guru" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Pengadaan *</label>
+            <input id="printer-year" type="number" min="2010" max="2030" value="2024" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Sistem Tinta</label>
+            <select id="printer-ink-system" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="Ink Tank (Infus Pabrik)">Ink Tank (Infus Pabrik)</option>
+              <option value="Cartridge">Cartridge</option>
+              <option value="Infus Modifikasi">Infus Modifikasi</option>
+              <option value="Laser / Toner">Laser / Toner</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Keterangan Tambahan</label>
+          <textarea id="printer-notes" rows="2" placeholder="Contoh: Dipakai harian untuk cetak surat &amp; soal ujian" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-printer-modal" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg shadow-sm transition">Simpan Printer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Detail Printer -->
+  <div id="modal-detail" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto" id="modal-detail-content"></div>
+  </div>
+
+  <!-- MODAL: Backup & Restore -->
+  <div id="modal-backup" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Kelola Penyimpanan Data</h3>
+        <button id="btn-close-backup" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">Semua data tersimpan otomatis di browser ini. Anda juga bisa mengunduh file backup JSON/CSV untuk arsip MTs.</p>
+      <div class="space-y-2.5">
+        <button id="btn-download-json" class="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Unduh Backup Data (.JSON)</span>
+        </button>
+        <button id="btn-download-csv-modal" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-teal-700"></i>
+          <span>Unduh Laporan Ringkas (.CSV)</span>
+        </button>
+        <label class="w-full py-2.5 px-4 border border-dashed border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition">
+          <i data-lucide="upload" class="w-4 h-4 text-teal-700"></i>
+          <span>Pulihkan dari File (.JSON)</span>
+          <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-reset-demo" class="w-full py-2 px-4 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition">
+          Reset ke Data Contoh Awal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Konfirmasi Hapus (Pengganti confirm()) -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+      <p id="confirm-message" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+        <button id="btn-confirm-ok" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'siprinter_mts_data_v1';
+      const CURRENT_YEAR = new Date().getFullYear();
+
+      // Basis Pengetahuan Solusi Standar per Merk Printer
+      const BRAND_SOLUTIONS = {
+        Epson: {
+          bergaris: {
+            title: 'Standar Epson: Nozzle Check & Head Cleaning',
+            steps: [
+              'Buka Printer Properties > Maintenance > lakukan "Nozzle Check" untuk melihat warna CMYK yang putus.',
+              'Jalankan "Head Cleaning" maksimal 2 kali, lalu cetak ulang pola uji.',
+              'Jika masih bergaris, jalankan "Power Cleaning" (tunggu 12 jam setelahnya agar printhead dingin).',
+              'Pastikan tutup tangki tinta (karet penutup) terpasang rapat dan gunakan tinta Epson 003/664 asli.'
+            ],
+            escalation: 'Jika setelah Power Cleaning hasil tetap bergaris parah, printhead kemungkinan tersumbat permanen atau aus (perlu servis).'
+          },
+          tinta_tidak_keluar: {
+            title: 'Standar Epson: Cek Katup Tinta & Ink Charge',
+            steps: [
+              'Periksa tuas/katup pengunci tangki tinta (untuk seri L lama pastikan posisi di ikon Print, bukan Transport).',
+              'Periksa selang tinta apakah ada gelembung udara atau terlipat.',
+              'Lakukan "Power Cleaning" / Ink Flush melalui utility Epson Maintenance.',
+              'Diamkan printer 1-2 jam agar tekanan tinta di damper kembali stabil.'
+            ],
+            escalation: 'Jika selang kosong terus atau damper bocor, bawa ke teknisi untuk penggantian damper/pompa penyedot.'
+          },
+          paper_jam: {
+            title: 'Standar Epson: Bersihkan Pickup Roller & Jalur Kertas',
+            steps: [
+              'Matikan printer, cabut kabel listrik, lalu tarik kertas yang macet perlahan searah keluarnya kertas.',
+              'Periksa apakah ada sobekan kertas kecil atau klip/staples di tray belakang.',
+              'Bersihkan karet penarik kertas (Pickup Roller) menggunakan kain lembab bebas serat.',
+              'Kipas-kipas tumpukan kertas sebelum dimasukkan agar tidak menempel.'
+            ],
+            escalation: 'Jika kertas selalu selip atau menarik banyak lembar sekaligus, karet roller sudah aus dan perlu diganti.'
+          },
+          blinking_absorber: {
+            title: 'Standar Epson: Penanganan Ink Pad / Waste Ink Penuh',
+            steps: [
+              'Lampu tinta dan kertas berkedip bergantian menandakan "Waste Ink Pad" telah mencapai batas maksimal.',
+              'Periksa busa pembuangan tinta di bagian belakang/bawah printer apakah sudah meluap.',
+              'Lakukan reset counter menggunakan Epson Adjustment Program resmi atau bawa ke pusat servis.',
+              'Sangat disarankan memasang selang pembuangan eksternal atau mengganti busa ink pad.'
+            ],
+            escalation: 'Jangan hanya di-reset software tanpa membersihkan busa ink pad karena tinta dapat meluap ke mainboard.'
+          },
+          head_error: {
+            title: 'Standar Epson: Pemeriksaan Sensor & Kabel Fleksibel Head',
+            steps: [
+              'Matikan printer selama 5 menit, cabut kabel power, lalu nyalakan kembali.',
+              'Buka penutup atas dan pastikan jalur carriage (rumah tinta) tidak terhalang benda asing.',
+              'Bersihkan pita transparan (encoder strip) di belakang carriage dengan tisu kering secara lembut.'
+            ],
+            escalation: 'Error fatal (semua lampu berkedip bersamaan) menandakan masalah sensor/motor/mainboard — perlu diservis.'
+          },
+          koneksi: {
+            title: 'Standar Epson: Reset Spooler & Driver',
+            steps: [
+              'Periksa kabel USB terpasang kencang atau pastikan WiFi terhubung ke jaringan MTs yang sama.',
+              'Buka Services di Windows > restart layanan "Print Spooler".',
+              'Hapus antrean dokumen yang macet dan pastikan status printer tidak "Use Printer Offline".'
+            ],
+            escalation: 'Jika port USB printer longgar atau tidak terbaca di beberapa PC, cek modul port/kabel.'
+          }
+        },
+        Canon: {
+          bergaris: {
+            title: 'Standar Canon: Cleaning & Deep Cleaning',
+            steps: [
+              'Masuk ke Printer Properties > Maintenance > klik "Nozzle Check".',
+              'Jika pola kisi-kisi putus, jalankan "Cleaning". Bila masih bergaris, jalankan "Deep Cleaning".',
+              'Untuk seri PIXMA G-Series (G1010/G2010/G3010), jalankan "Ink Flush" jika selang tampak kosong.',
+              'Lakukan "Print Head Alignment" jika garis teks terlihat miring atau berbayang.'
+            ],
+            escalation: 'Deep Cleaning berulang yang gagal menandakan cartridge printhead (BH-7/CH-7) perlu diganti.'
+          },
+          tinta_tidak_keluar: {
+            title: 'Standar Canon: Ink Flush & Cek Cartridge Head',
+            steps: [
+              'Pastikan level tinta di tangki berada di atas batas garis bawah.',
+              'Pada seri G-Series, jalankan fitur "System Cleaning" atau tekan tombol Stop selama 5 detik (sesuai tipe).',
+              'Periksa apakah selang tinta kemasukan udara; jika ya, lakukan pengisian sistem lewat utility Canon.'
+            ],
+            escalation: 'Jika cartridge head kering/buntu total, ganti unit cartridge printhead Canon.'
+          },
+          paper_jam: {
+            title: 'Standar Canon: Bersihkan Roller & Rear Tray',
+            steps: [
+              'Matikan printer, tarik kertas perlahan dari arah output depan atau penutup belakang.',
+              'Jalankan fitur "Roller Cleaning" melalui tab Maintenance pada driver Canon.',
+              'Pastikan pengatur lebar kertas (paper guide) pas dengan ukuran kertas A4/F4.'
+            ],
+            escalation: 'Error E03 / kedip 3x berulang menandakan sensor kertas atau gear penarik bermasalah.'
+          },
+          blinking_absorber: {
+            title: 'Standar Canon: Error 5B00 / P07 (Ink Absorber Full)',
+            steps: [
+              'Kode P07 / E07 / 5B00 (kedip orange 7x) berarti penampung tinta buangan penuh.',
+              'Printer harus masuk ke Service Mode untuk reset EEPROM menggunakan Service Tool Canon.',
+              'Bersihkan atau ganti busa absorber di dalam bodi bawah printer.'
+            ],
+            escalation: 'Memerlukan teknisi jika printer terkunci permanen akibat salah langkah reset.'
+          },
+          head_error: {
+            title: 'Standar Canon: Cek Kontak Cartridge & Error B200',
+            steps: [
+              'Jika muncul E05/E16, lepaskan cartridge lalu bersihkan pin kuningan dengan kain lembut kering.',
+              'Jika muncul B200 (kedip 10x), matikan printer dan cabut listrik selama 15 menit untuk mendinginkan head.'
+            ],
+            escalation: 'Error B200 berulang hampir selalu menandakan printhead rusak atau konslet — perlu ganti head atau ganti unit printer.'
+          },
+          koneksi: {
+            title: 'Standar Canon: Cek Port USB & Status Driver',
+            steps: [
+              'Gunakan kabel USB standar sepanjang maksimal 1.5–2 meter agar daya sinyal stabil.',
+              'Pastikan printer diset sebagai Default Printer dan tidak dalam mode Pause.'
+            ],
+            escalation: 'Coba tes di komputer lain; jika tetap gagal deteksi, modul USB board bermasalah.'
+          }
+        },
+        HP: {
+          bergaris: {
+            title: 'Standar HP: Printhead Cleaning & Alignment (HP Smart)',
+            steps: [
+              'Buka aplikasi HP Smart atau HP Printer Assistant > Printer Maintenance.',
+              'Jalankan "Clean Printhead" Level 1, lalu cetak halaman uji kualitas cetak.',
+              'Jika belum bersih, lanjutkan ke Level 2 dan lakukan "Align Printhead".'
+            ],
+            escalation: 'Jika salah satu warna tetap hilang setelah Level 2, ganti Printhead HP (GT51/GT52 atau Tri-Color/Black).'
+          },
+          tinta_tidak_keluar: {
+            title: 'Standar HP: Cek Katup Ink Tank & Priming Printhead',
+            steps: [
+              'Untuk HP Ink Tank/Smart Tank, pastikan tuas pengunci biru di atas printhead dalam posisi terkunci rapat.',
+              'Pastikan tutup tangki tinta tertutup rapat namun lubang ventilasi udara tidak tersumbat.',
+              'Lakukan pembersihan printhead melalui menu pengaturan printer.'
+            ],
+            escalation: 'Selang HP yang kemasukan angin parah memerlukan priming menggunakan alat suntik khusus teknisi.'
+          },
+          paper_jam: {
+            title: 'Standar HP: Bersihkan Akses Belakang & Carriage',
+            steps: [
+              'Cabut kabel daya, buka pintu akses belakang (Cleanout Door) dan keluarkan kertas tersangkut.',
+              'Buka penutup depan dan pastikan carriage printhead dapat bergeser mulus ke kiri dan kanan.',
+              'Bersihkan roller karet dengan air suling/kain lembab lalu keringkan.'
+            ],
+            escalation: 'Jika mekanik pengait patah atau sensor optik kotor parah, perlu diservis.'
+          },
+          blinking_absorber: {
+            title: 'Standar HP: Cek Indikator Peringatan & Maintenance Pad',
+            steps: [
+              'Periksa kode error pada layar LCD kecil atau pola kedipan lampu pada tombol Resume/Power.',
+              'Bersihkan area stasiun parkir printhead (service station) dari kerak tinta yang mengeras.'
+            ],
+            escalation: 'Jika muncul error E3/E4 berulang tanpa ada kertas macet, sensor carriage perlu diservis.'
+          },
+          head_error: {
+            title: 'Standar HP: Bersihkan Chip Kontak & Reseat Printhead',
+            steps: [
+              'Matikan printer, buka pengunci printhead, keluarkan printhead/cartridge.',
+              'Lap pin tembaga pada printhead dan di dalam rumah carriage dengan kain bebas serat.',
+              'Pasang kembali hingga berbunyi klik dan tutup tuas biru dengan benar.'
+            ],
+            escalation: 'Jika ikon Printhead tetap berkedip, printhead sudah mati dan harus diganti baru.'
+          },
+          koneksi: {
+            title: 'Standar HP: HP Print and Scan Doctor / Restart Spooler',
+            steps: [
+              'Jalankan utilitas diagnosa HP atau restart layanan Print Spooler di Windows.',
+              'Cabut-pasang kabel USB atau reconnect WiFi Direct.'
+            ],
+            escalation: 'Reinstall driver lengkap dari situs resmi HP jika driver korup.'
+          }
+        },
+        Brother: {
+          bergaris: {
+            title: 'Standar Brother: Print Quality Check & Cleaning Khusus Warna',
+            steps: [
+              'Tekan menu Maintenance / Ink Management di panel printer atau komputer.',
+              'Pilih "Test Print" > "Print Quality" untuk melihat blok warna mana yang bermasalah.',
+              'Jalankan "Cleaning" khusus untuk Black saja atau Color saja (Normal lalu Strong) agar hemat tinta.'
+            ],
+            escalation: 'Jika setelah 3x Strong Cleaning masih bergaris, lakukan Power Purge atau servis unit.'
+          },
+          tinta_tidak_keluar: {
+            title: 'Standar Brother: Initial Purge & Cek Sensor Pelampung',
+            steps: [
+              'Pastikan penutup tangki tinta tertutup sempurna agar sensor mendeteksi tangki terpasang.',
+              'Lakukan fungsi "Cleaning" dengan mode Strong/Power.'
+            ],
+            escalation: 'Jika tinta di tangki penuh tapi tidak terdeteksi atau tidak mengalir, cek pompa/selang di teknisi.'
+          },
+          paper_jam: {
+            title: 'Standar Brother: Buka Rear Jam Cover & Tray Depan',
+            steps: [
+              'Tarik keluar laci kertas (Paper Tray) sepenuhnya untuk memeriksa kertas tersangkut di bawah.',
+              'Buka penutup belakang (Jam Clear Cover), tarik kertas perlahan dengan kedua tangan.',
+              'Periksa tidak ada sobekan kertas di sekitar sensor.'
+            ],
+            escalation: 'Jika sering menarik 2–3 lembar sekaligus, bersihkan atau ganti Separation Pad di tray.'
+          },
+          blinking_absorber: {
+            title: 'Standar Brother: Pesan "Ink Absorber Full" / "Unable to Clean"',
+            steps: [
+              'Pesan ini menandakan kotak penampung tinta buangan penuh.',
+              'Bersihkan kotak absorber/busa dan lakukan reset purge counter melalui Maintenance Mode.'
+            ],
+            escalation: 'Error "Unable to Clean 46" membutuhkan penanganan teknisi untuk reset & pembersihan fisik.'
+          },
+          head_error: {
+            title: 'Standar Brother: Cek Encoder & Error "Unable to Print"',
+            steps: [
+              'Matikan printer, periksa benda asing di jalur printhead.',
+              'Bersihkan encoder strip (pita plastik bening) secara hati-hati dengan kain kering.'
+            ],
+            escalation: 'Kode error mekanik (mis. 4F, 50, 5A) menandakan kerusakan printhead atau mainboard.'
+          },
+          koneksi: {
+            title: 'Standar Brother: Cek Status WiFi / USB Port',
+            steps: [
+              'Cetak Network Configuration Report dari tombol panel untuk cek IP Address (jika WiFi).',
+              'Restart Print Spooler dan pastikan kabel USB terpasang di port yang sama.'
+            ],
+            escalation: 'Reinstall driver Brother Full Driver & Software Package.'
+          }
+        },
+        Lainnya: {
+          bergaris: {
+            title: 'Standar Umum: Nozzle Check & Head Cleaning',
+            steps: [
+              'Buka pengaturan Maintenance pada driver printer.',
+              'Jalankan Nozzle Check lalu lakukan Head Cleaning 1–2 kali.',
+              'Pastikan level tinta cukup dan tidak kedaluwarsa.'
+            ],
+            escalation: 'Bawa ke teknisi jika pembersihan software tidak memperbaiki hasil cetak.'
+          },
+          tinta_tidak_keluar: {
+            title: 'Standar Umum: Pemeriksaan Aliran Tinta',
+            steps: [
+              'Cek katup pengunci tinta dan pastikan tidak ada selang terlipat.',
+              'Lakukan cleaning tingkat lanjut dari utilitas bawaan printer.'
+            ],
+            escalation: 'Konsultasikan ke teknisi jika saluran tinta tersumbat total.'
+          },
+          paper_jam: {
+            title: 'Standar Umum: Penanganan Kertas Macet',
+            steps: [
+              'Matikan printer sebelum menarik kertas yang tersangkut.',
+              'Tarik kertas searah jalur keluar secara perlahan agar gear tidak patah.',
+              'Bersihkan roller penarik kertas dengan kain lembab.'
+            ],
+            escalation: 'Ganti roller jika karet sudah licin/keras.'
+          },
+          blinking_absorber: {
+            title: 'Standar Umum: Reset Waste Ink / Service Counter',
+            steps: [
+              'Catat pola kedipan lampu atau kode error di layar.',
+              'Periksa penampung tinta buangan sebelum melakukan reset counter.'
+            ],
+            escalation: 'Serahkan ke teknisi untuk reset EEPROM dan pembersihan fisik.'
+          },
+          head_error: {
+            title: 'Standar Umum: Cek Cartridge / Printhead',
+            steps: [
+              'Matikan printer, lepaskan dan pasang ulang cartridge/printhead.',
+              'Bersihkan kontak kuningan dengan kain lembut kering.'
+            ],
+            escalation: 'Ganti cartridge/head jika tetap tidak terbaca.'
+          },
+          koneksi: {
+            title: 'Standar Umum: Cek Kabel & Print Spooler',
+            steps: [
+              'Periksa kabel USB/jaringan dan restart layanan Print Spooler.',
+              'Pastikan printer tidak dalam status Offline atau Pause.'
+            ],
+            escalation: 'Instal ulang driver resmi perangkat.'
+          }
+        }
+      };
+
+      // Data Contoh Awal (untuk MTs agar langsung siap pakai & teruji)
+      function getDefaultData() {
+        const today = new Date();
+        const daysAgo = (d) => {
+          const dt = new Date(today);
+          dt.setDate(dt.getDate() - d);
+          return dt.toISOString().slice(0, 10);
+        };
+
+        return {
+          printers: [
+            {
+              id: 'prt-1',
+              code: 'PRT-TU-01',
+              brand: 'Epson',
+              model: 'EcoTank L3210',
+              location: 'Ruang Tata Usaha',
+              year: 2024,
+              inkSystem: 'Ink Tank (Infus Pabrik)',
+              notes: 'Printer utama cetak surat dinas & administrasi siswa'
+            },
+            {
+              id: 'prt-2',
+              code: 'PRT-GRU-01',
+              brand: 'Canon',
+              model: 'PIXMA G2010',
+              location: 'Ruang Guru',
+              year: 2021,
+              inkSystem: 'Ink Tank (Infus Pabrik)',
+              notes: 'Dipakai guru cetak perangkat ajar & soal harian'
+            },
+            {
+              id: 'prt-3',
+              code: 'PRT-PER-01',
+              brand: 'HP',
+              model: 'Ink Tank 315',
+              location: 'Perpustakaan',
+              year: 2019,
+              inkSystem: 'Ink Tank (Infus Pabrik)',
+              notes: 'Sering mengalami kendala printhead & tarikan kertas'
+            },
+            {
+              id: 'prt-4',
+              code: 'PRT-LAB-01',
+              brand: 'Brother',
+              model: 'DCP-T420W',
+              location: 'Lab Komputer',
+              year: 2023,
+              inkSystem: 'Ink Tank (Infus Pabrik)',
+              notes: 'Printer jaringan WiFi untuk praktik TIK siswa'
+            }
+          ],
+          inkLogs: [
+            { id: 'ink-1', printerId: 'prt-1', date: daysAgo(18), colors: ['Black'], volume: '65 ml (1 botol)', operator: 'Pak Hendra (TU)', inkType: 'Original 003', notes: 'Persiapan cetak rapor' },
+            { id: 'ink-2', printerId: 'prt-1', date: daysAgo(5), colors: ['Cyan', 'Magenta', 'Yellow'], volume: '65 ml / warna', operator: 'Pak Hendra (TU)', inkType: 'Original 003', notes: 'Cetak sertifikat kegiatan MTs' },
+            { id: 'ink-3', printerId: 'prt-2', date: daysAgo(25), colors: ['Black', 'Yellow'], volume: '70 ml / warna', operator: 'Bu Siti', inkType: 'Original GI-790', notes: 'Pengisian rutin bulanan' },
+            { id: 'ink-4', printerId: 'prt-4', date: daysAgo(12), colors: ['Black', 'Cyan', 'Magenta', 'Yellow'], volume: '1 set CMYK', operator: 'Pak Arif (Lab)', inkType: 'Original BT5000/BTD60', notes: 'Isi ulang lengkap awal bulan' },
+            { id: 'ink-5', printerId: 'prt-3', date: daysAgo(40), colors: ['Black'], volume: '70 ml', operator: 'Petugas Perpus', inkType: 'Original GT51', notes: 'Cetak label buku' }
+          ],
+          issueLogs: [
+            {
+              id: 'iss-1',
+              printerId: 'prt-1',
+              date: daysAgo(35),
+              category: 'bergaris',
+              severity: 'Ringan',
+              description: 'Hasil cetak warna hitam agak bergaris tipis.',
+              status: 'Selesai',
+              solution: BRAND_SOLUTIONS.Epson.bergaris
+            },
+            {
+              id: 'iss-2',
+              printerId: 'prt-2',
+              date: daysAgo(14),
+              category: 'paper_jam',
+              severity: 'Sedang',
+              description: 'Kertas sering tertarik miring dan macet di tray belakang.',
+              status: 'Belum Ditangani',
+              solution: BRAND_SOLUTIONS.Canon.paper_jam
+            },
+            {
+              id: 'iss-3',
+              printerId: 'prt-2',
+              date: daysAgo(4),
+              category: 'bergaris',
+              severity: 'Sedang',
+              description: 'Warna cyan dan magenta putus-putus saat cetak gambar.',
+              status: 'Belum Ditangani',
+              solution: BRAND_SOLUTIONS.Canon.bergaris
+            },
+            {
+              id: 'iss-4',
+              printerId: 'prt-3',
+              date: daysAgo(45),
+              category: 'tinta_tidak_keluar',
+              severity: 'Berat',
+              description: 'Selang tinta masuk angin dan warna kuning tidak keluar sama sekali.',
+              status: 'Selesai',
+              solution: BRAND_SOLUTIONS.HP.tinta_tidak_keluar
+            },
+            {
+              id: 'iss-5',
+              printerId: 'prt-3',
+              date: daysAgo(20),
+              category: 'head_error',
+              severity: 'Berat',
+              description: 'Lampu indikator printhead berkedip terus, cartridge tidak terbaca.',
+              status: 'Belum Ditangani',
+              solution: BRAND_SOLUTIONS.HP.head_error
+            },
+            {
+              id: 'iss-6',
+              printerId: 'prt-3',
+              date: daysAgo(3),
+              category: 'paper_jam',
+              severity: 'Sedang',
+              description: 'Roller penarik kertas sudah licin dan sering selip.',
+              status: 'Belum Ditangani',
+              solution: BRAND_SOLUTIONS.HP.paper_jam
+            }
+          ]
+        };
+      }
+
+      // State Management dengan try/catch localStorage
+      let state = loadState();
+      let activeTab = 'dashboard';
+      let healthChart = null;
+      let inkChart = null;
+      let confirmCallback = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.printers)) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Abaikan error storage di sandbox
+        }
+        return getDefaultData();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Abaikan jika storage diblokir
+        }
+      }
+
+      // Mesin Analisis Kelayakan Printer (0 - 100)
+      function analyzePrinter(printer) {
+        const issues = state.issueLogs.filter(i => i.printerId === printer.id);
+        const now = new Date();
+        const age = Math.max(0, CURRENT_YEAR - (Number(printer.year) || CURRENT_YEAR));
+
+        let score = 100;
+        const reasons = [];
+
+        const openIssues = issues.filter(i => i.status !== 'Selesai');
+        const recent90Issues = issues.filter(i => {
+          const diffDays = (now - new Date(i.date)) / (1000 * 60 * 60 * 24);
+          return diffDays <= 90;
+        });
+
+        let openHeavy = 0;
+        let openMedium = 0;
+        let openLight = 0;
+
+        openIssues.forEach(iss => {
+          if (iss.severity === 'Berat') { score -= 35; openHeavy++; }
+          else if (iss.severity === 'Sedang') { score -= 18; openMedium++; }
+          else { score -= 8; openLight++; }
+        });
+
+        if (openHeavy > 0) reasons.push(`${openHeavy} masalah berat masih aktif`);
+        if (openMedium > 0) reasons.push(`${openMedium} masalah sedang belum selesai`);
+        if (openLight > 0) reasons.push(`${openLight} masalah ringan belum selesai`);
+
+        // Penalti frekuensi masalah 90 hari terakhir (indikator keausan berulang)
+        if (recent90Issues.length >= 2) {
+          const freqPenalty = Math.min(25, (recent90Issues.length - 1) * 7);
+          score -= freqPenalty;
+          reasons.push(`${recent90Issues.length} insiden dalam 90 hari terakhir`);
+        }
+
+        // Penalti riwayat masalah berat yang berulang
+        const totalHeavy = issues.filter(i => i.severity === 'Berat').length;
+        if (totalHeavy >= 2) {
+          score -= 15;
+          reasons.push(`Riwayat ${totalHeavy}x kerusakan berat`);
+        }
+
+        // Penalti usia perangkat (> 4 tahun)
+        if (age >= 5) {
+          const agePenalty = Math.min(20, (age - 4) * 5);
+          score -= agePenalty;
+          reasons.push(`Usia perangkat ${age} tahun (sejak ${printer.year})`);
+        }
+
+        score = Math.max(0, Math.min(100, score));
+
+        let statusCode = 'LAYAK';
+        let statusLabel = 'Masih Layak';
+        let badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        let barClass = 'bg-emerald-500';
+        let recommendation = 'Perangkat dalam kondisi baik. Lanjutkan perawatan rutin dan isi ulang tinta CMYK berkala.';
+
+        if (score < 45) {
+          statusCode = 'GANTI';
+          statusLabel = 'Harus Mengganti Printer';
+          badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
+          barClass = 'bg-rose-500';
+          recommendation = 'Biaya dan frekuensi perbaikan tidak lagi efisien. Direkomendasikan mengajukan penggantian unit printer baru.';
+        } else if (score < 75) {
+          statusCode = 'SERVIS';
+          statusLabel = 'Perlu Diservis';
+          badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+          barClass = 'bg-amber-500';
+          recommendation = 'Perangkat masih layak dipertahankan, namun segera lakukan servis/perawatan teknis sesuai panduan standar merk.';
+        }
+
+        if (reasons.length === 0) {
+          reasons.push('Tidak ada masalah aktif &amp; performa stabil');
+        }
+
+        return {
+          score,
+          statusCode,
+          statusLabel,
+          badgeClass,
+          barClass,
+          recommendation,
+          reasons,
+          openCount: openIssues.length,
+          totalIssues: issues.length,
+          age
+        };
+      }
+
+      // Utility
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatDateID(dateStr) {
+        if (!dateStr) return '-';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const m = parseInt(parts[1], 10) - 1;
+        return `${parseInt(parts[2], 10)} ${months[m] || parts[1]} ${parts[0]}`;
+      }
+
+      function showToast(msg, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const bg = type === 'error' ? 'bg-rose-700' : 'bg-slate-900';
+        el.className = `${bg} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-opacity duration-300`;
+        el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 300);
+        }, 2800);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('modal-confirm').classList.remove('hidden');
+      }
+
+      function getPrinterById(id) {
+        return state.printers.find(p => p.id === id);
+      }
+
+      function getSolutionFor(brand, category, customDesc = '') {
+        const brandBook = BRAND_SOLUTIONS[brand] || BRAND_SOLUTIONS.Lainnya;
+        if (category !== 'lainnya' && brandBook[category]) {
+          return brandBook[category];
+        }
+        // Deteksi kata kunci otomatis jika kategori "lainnya"
+        const txt = customDesc.toLowerCase();
+        if (txt.includes('garis') || txt.includes('pudar') || txt.includes('putus')) return brandBook.bergaris;
+        if (txt.includes('tinta') || txt.includes('angin') || txt.includes('kosong')) return brandBook.tinta_tidak_keluar;
+        if (txt.includes('kertas') || txt.includes('macet') || txt.includes('jam') || txt.includes('selip')) return brandBook.paper_jam;
+        if (txt.includes('kedip') || txt.includes('blink') || txt.includes('pad') || txt.includes('5b00') || txt.includes('p07')) return brandBook.blinking_absorber;
+        if (txt.includes('head') || txt.includes('b200') || txt.includes('cartridge')) return brandBook.head_error;
+        if (txt.includes('offline') || txt.includes('usb') || txt.includes('wifi')) return brandBook.koneksi;
+
+        return {
+          title: `Standar Diagnostik ${brand}: Pemeriksaan Umum`,
+          steps: [
+            'Catat kode error atau pola kedipan lampu yang muncul pada panel printer.',
+            'Matikan printer, cabut kabel daya selama 3 menit, lalu hidupkan kembali.',
+            'Periksa level tinta CMYK, jalur kertas, dan koneksi kabel USB/WiFi.'
+          ],
+          escalation: `Jika gejala berlanjut pada unit ${brand}, lakukan pengecekan teknisi untuk inspeksi komponen internal.`
+        };
+      }
+
+      function colorBadgeHtml(color) {
+        const map = {
+          Black: 'bg-slate-800 text-white',
+          Cyan: 'bg-cyan-100 text-cyan-900 border border-cyan-300',
+          Magenta: 'bg-pink-100 text-pink-900 border border-pink-300',
+          Yellow: 'bg-yellow-100 text-yellow-900 border border-yellow-300'
+        };
+        const dotMap = { Black: 'cmyk-dot-B', Cyan: 'cmyk-dot-C', Magenta: 'cmyk-dot-M', Yellow: 'cmyk-dot-Y' };
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${map[color] || 'bg-slate-100 text-slate-700'}"><span class="w-2 h-2 rounded-full ${dotMap[color] || ''} ${color === 'Black' ? 'border border-slate-400' : ''}"></span>${escapeHtml(color)}</span>`;
+      }
+
+      // Populate Select Options
+      function populatePrinterSelects() {
+        const selects = [
+          { el: document.getElementById('ink-printer-id'), includeAll: false },
+          { el: document.getElementById('issue-printer-id'), includeAll: false },
+          { el: document.getElementById('filter-ink-printer'), includeAll: true },
+          { el: document.getElementById('filter-issue-printer'), includeAll: true }
+        ];
+        selects.forEach(({ el, includeAll }) => {
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = '';
+          if (includeAll) {
+            const opt = document.createElement('option');
+            opt.value = 'ALL';
+            opt.textContent = 'Semua Printer';
+            el.appendChild(opt);
+          }
+          if (state.printers.length === 0 && !includeAll) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = '-- Belum ada printer --';
+            el.appendChild(opt);
+          } else {
+            state.printers.forEach(p => {
+              const opt = document.createElement('option');
+              opt.value = p.id;
+              opt.textContent = `${p.code} — ${p.brand} ${p.model} (${p.location})`;
+              el.appendChild(opt);
+            });
+          }
+          if (prev && Array.from(el.options).some(o => o.value === prev)) {
+            el.value = prev;
+          }
+        });
+      }
+
+      // Render Live Solution Box in Issue Form
+      function updateLiveSolutionPreview() {
+        const printerId = document.getElementById('issue-printer-id').value;
+        const printer = getPrinterById(printerId);
+        const brand = printer ? printer.brand : 'Epson';
+        const category = document.getElementById('issue-category').value;
+        const desc = document.getElementById('issue-description').value;
+
+        const sol = getSolutionFor(brand, category, desc);
+        document.getElementById('live-solution-title').textContent = sol.title;
+        document.getElementById('live-solution-brand-badge').textContent = brand;
+        document.getElementById('live-solution-steps').innerHTML = sol.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('');
+        document.getElementById('live-solution-escalation').textContent = `Catatan Teknis: ${sol.escalation}`;
+      }
+
+      // Render Dashboard
+      function renderDashboard() {
+        const analyses = state.printers.map(p => ({ printer: p, analysis: analyzePrinter(p) }));
+        const total = analyses.length;
+        const layak = analyses.filter(a => a.analysis.statusCode === 'LAYAK').length;
+        const servis = analyses.filter(a => a.analysis.statusCode === 'SERVIS').length;
+        const ganti = analyses.filter(a => a.analysis.statusCode === 'GANTI').length;
+        const openIssues = state.issueLogs.filter(i => i.status !== 'Selesai').length;
+
+        document.getElementById('dashboard-kpis').innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Total Printer MTs</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1">${total}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Unit terdaftar</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+            <p class="text-xs font-medium text-emerald-700">Masih Layak</p>
+            <p class="text-2xl font-extrabold text-emerald-700 mt-1">${layak}</p>
+            <p class="text-[11px] text-emerald-600/80 mt-0.5">Kondisi optimal</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+            <p class="text-xs font-medium text-amber-700">Perlu Diservis</p>
+            <p class="text-2xl font-extrabold text-amber-600 mt-1">${servis}</p>
+            <p class="text-[11px] text-amber-600/80 mt-0.5">Butuh perawatan</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
+            <p class="text-xs font-medium text-rose-700">Harus Diganti</p>
+            <p class="text-2xl font-extrabold text-rose-600 mt-1">${ganti}</p>
+            <p class="text-[11px] text-rose-600/80 mt-0.5">Tidak efisien</p>
+          </div>
+          <div class="col-span-2 lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Masalah Aktif</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1">${openIssues}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Belum selesai</p>
+          </div>
+        `;
+
+        // Chart 1: Health Distribution
+        const ctxHealth = document.getElementById('chart-health').getContext('2d');
+        if (healthChart) healthChart.destroy();
+        healthChart = new Chart(ctxHealth, {
+          type: 'doughnut',
+          data: {
+            labels: ['Masih Layak', 'Perlu Diservis', 'Harus Diganti'],
+            datasets: [{
+              data: [layak, servis, ganti],
+              backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+            }
+          }
+        });
+
+        // Chart 2: CMYK Ink Totals
+        const counts = { Black: 0, Cyan: 0, Magenta: 0, Yellow: 0 };
+        state.inkLogs.forEach(log => {
+          (log.colors || []).forEach(c => {
+            if (counts[c] !== undefined) counts[c]++;
+          });
+        });
+        document.getElementById('total-ink-badge').textContent = `${state.inkLogs.length}x catatan isi`;
+
+        const ctxInk = document.getElementById('chart-ink').getContext('2d');
+        if (inkChart) inkChart.destroy();
+        inkChart = new Chart(ctxInk, {
+          type: 'bar',
+          data: {
+            labels: ['Black', 'Cyan', 'Magenta', 'Yellow'],
+            datasets: [{
+              label: 'Jumlah Pengisian',
+              data: [counts.Black, counts.Cyan, counts.Magenta, counts.Yellow],
+              backgroundColor: ['#1e293b', '#06b6d4', '#ec4899', '#eab308'],
+              borderRadius: 8,
+              barThickness: 38
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+
+        // Attention List
+        const attention = analyses.filter(a => a.analysis.statusCode !== 'LAYAK').sort((a, b) => a.analysis.score - b.analysis.score);
+        const attEl = document.getElementById('dashboard-attention-list');
+        if (attention.length === 0) {
+          attEl.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">Semua perangkat printer MTs dalam kondisi <strong>Masih Layak</strong>.</div>`;
+        } else {
+          attEl.innerHTML = attention.map(({ printer, analysis }) => `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(printer.brand)} ${escapeHtml(printer.model)}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full border font-semibold ${analysis.badgeClass}">${analysis.statusLabel}</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(printer.location)} &bull; Skor ${analysis.score}/100</p>
+              </div>
+              <button data-detail-id="${printer.id}" class="shrink-0 px-3 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition">Detail</button>
+            </div>
+          `).join('');
+        }
+
+        // Recent Activity (combined ink & issues)
+        const combined = [
+          ...state.inkLogs.map(l => ({ type: 'ink', date: l.date, data: l })),
+          ...state.issueLogs.map(i => ({ type: 'issue', date: i.date, data: i }))
+        ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+
+        const recEl = document.getElementById('dashboard-recent-list');
+        if (combined.length === 0) {
+          recEl.innerHTML = `<p class="text-xs text-slate-400">Belum ada aktivitas tercatat.</p>`;
+        } else {
+          recEl.innerHTML = combined.map(item => {
+            const p = getPrinterById(item.data.printerId);
+            const pName = p ? `${p.brand} ${p.model}` : 'Printer Terhapus';
+            if (item.type === 'ink') {
+              return `
+                <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-800">Isi Tinta: ${escapeHtml(pName)}</p>
+                    <div class="flex flex-wrap gap-1 mt-1">${item.data.colors.map(colorBadgeHtml).join('')}</div>
+                  </div>
+                  <span class="text-[11px] text-slate-500 shrink-0">${formatDateID(item.date)}</span>
+                </div>
+              `;
+            }
+            return `
+              <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-800">Masalah (${escapeHtml(item.data.severity)}): ${escapeHtml(pName)}</p>
+                  <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(item.data.description)}</p>
+                </div>
+                <span class="text-[11px] text-slate-500 shrink-0">${formatDateID(item.date)}</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // Render Printers Grid
+      function renderPrinters() {
+        const search = document.getElementById('filter-printer-search').value.trim().toLowerCase();
+        const brand = document.getElementById('filter-printer-brand').value;
+        const status = document.getElementById('filter-printer-status').value;
+
+        const filtered = state.printers.filter(p => {
+          const analysis = analyzePrinter(p);
+          const matchSearch = !search || `${p.code} ${p.brand} ${p.model} ${p.location}`.toLowerCase().includes(search);
+          const matchBrand = brand === 'ALL' || p.brand === brand;
+          const matchStatus = status === 'ALL' || analysis.statusCode === status;
+          return matchSearch && matchBrand && matchStatus;
+        });
+
+        const grid = document.getElementById('printer-cards-grid');
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+              <p class="text-sm font-semibold text-slate-700">Tidak ada data printer yang cocok</p>
+              <p class="text-xs text-slate-500 mt-1">Ubah filter pencarian atau klik tombol "Tambah Printer" di kanan atas.</p>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = filtered.map(p => {
+          const a = analyzePrinter(p);
+          const inks = state.inkLogs.filter(i => i.printerId === p.id);
+          const cmykCounts = { Black: 0, Cyan: 0, Magenta: 0, Yellow: 0 };
+          inks.forEach(i => i.colors.forEach(c => { if (cmykCounts[c] !== undefined) cmykCounts[c]++; }));
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-teal-300 transition">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wide text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">${escapeHtml(p.code)}</span>
+                    <h3 class="text-base font-bold text-slate-900 mt-1.5">${escapeHtml(p.brand)} ${escapeHtml(p.model)}</h3>
+                    <p class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                      <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                      <span>${escapeHtml(p.location)} &bull; Tahun ${escapeHtml(p.year)}</span>
+                    </p>
+                  </div>
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${a.badgeClass}">${a.statusLabel}</span>
+                </div>
+
+                <!-- Health Bar -->
+                <div class="mt-4">
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-500 font-medium">Skor Kelayakan</span>
+                    <span class="font-bold text-slate-800">${a.score}/100</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${a.barClass} rounded-full" style="width: ${a.score}%"></div>
+                  </div>
+                </div>
+
+                <!-- CMYK Mini Counter -->
+                <div class="grid grid-cols-4 gap-1.5 mt-4 pt-3 border-t border-slate-100 text-center">
+                  <div class="bg-slate-50 rounded-lg py-1.5">
+                    <span class="block w-2.5 h-2.5 rounded-full cmyk-dot-B mx-auto mb-0.5"></span>
+                    <span class="text-[10px] text-slate-500">Black</span>
+                    <span class="block text-xs font-bold text-slate-800">${cmykCounts.Black}x</span>
+                  </div>
+                  <div class="bg-slate-50 rounded-lg py-1.5">
+                    <span class="block w-2.5 h-2.5 rounded-full cmyk-dot-C mx-auto mb-0.5"></span>
+                    <span class="text-[10px] text-slate-500">Cyan</span>
+                    <span class="block text-xs font-bold text-slate-800">${cmykCounts.Cyan}x</span>
+                  </div>
+                  <div class="bg-slate-50 rounded-lg py-1.5">
+                    <span class="block w-2.5 h-2.5 rounded-full cmyk-dot-M mx-auto mb-0.5"></span>
+                    <span class="text-[10px] text-slate-500">Magenta</span>
+                    <span class="block text-xs font-bold text-slate-800">${cmykCounts.Magenta}x</span>
+                  </div>
+                  <div class="bg-slate-50 rounded-lg py-1.5">
+                    <span class="block w-2.5 h-2.5 rounded-full cmyk-dot-Y mx-auto mb-0.5"></span>
+                    <span class="text-[10px] text-slate-500">Yellow</span>
+                    <span class="block text-xs font-bold text-slate-800">${cmykCounts.Yellow}x</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <button data-detail-id="${p.id}" class="flex-1 py-1.5 px-3 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 rounded-lg transition">Detail &amp; Riwayat</button>
+                <button data-edit-printer="${p.id}" class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" title="Edit Printer">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button data-delete-printer="${p.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus Printer">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      // Render Ink History
+      function renderInkLogs() {
+        const printerFilter = document.getElementById('filter-ink-printer').value;
+        const colorFilter = document.getElementById('filter-ink-color').value;
+
+        const filtered = state.inkLogs
+          .filter(l => (printerFilter === 'ALL' || l.printerId === printerFilter) && (colorFilter === 'ALL' || l.colors.includes(colorFilter)))
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        const cmykTotals = { Black: 0, Cyan: 0, Magenta: 0, Yellow: 0 };
+        state.inkLogs
+          .filter(l => printerFilter === 'ALL' || l.printerId === printerFilter)
+          .forEach(l => l.colors.forEach(c => { if (cmykTotals[c] !== undefined) cmykTotals[c]++; }));
+
+        document.getElementById('ink-summary-pills').innerHTML = ['Black', 'Cyan', 'Magenta', 'Yellow'].map(c => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
+            <div class="flex items-center justify-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full cmyk-dot-${c[0]}"></span>
+              <span class="text-[11px] font-semibold text-slate-600">${c}</span>
+            </div>
+            <p class="text-sm font-bold text-slate-900 mt-0.5">${cmykTotals[c]}x</p>
+          </div>
+        `).join('');
+
+        const tbody = document.getElementById('ink-history-tbody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Belum ada riwayat pengisian tinta sesuai filter.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(l => {
+          const p = getPrinterById(l.printerId);
+          return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3 pr-3 whitespace-nowrap text-xs font-medium text-slate-700">${formatDateID(l.date)}</td>
+              <td class="py-3 pr-3">
+                <p class="text-xs font-bold text-slate-900">${p ? escapeHtml(p.brand + ' ' + p.model) : 'Printer Dihapus'}</p>
+                <p class="text-[11px] text-slate-500">${p ? escapeHtml(p.location) : '-'}</p>
+              </td>
+              <td class="py-3 pr-3">
+                <div class="flex flex-wrap gap-1">${l.colors.map(colorBadgeHtml).join('')}</div>
+              </td>
+              <td class="py-3 pr-3">
+                <p class="text-xs text-slate-800">${escapeHtml(l.volume || '-')} (${escapeHtml(l.inkType || '-')})</p>
+                <p class="text-[11px] text-slate-500">${escapeHtml(l.operator || 'Petugas')}${l.notes ? ' &bull; ' + escapeHtml(l.notes) : ''}</p>
+              </td>
+              <td class="py-3 text-right">
+                <button data-delete-ink="${l.id}" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition" title="Hapus catatan">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      // Render Issues List
+      function renderIssues() {
+        const printerFilter = document.getElementById('filter-issue-printer').value;
+        const statusFilter = document.getElementById('filter-issue-status').value;
+
+        const filtered = state.issueLogs
+          .filter(i => (printerFilter === 'ALL' || i.printerId === printerFilter) && (statusFilter === 'ALL' || i.status === statusFilter))
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        const container = document.getElementById('issues-list');
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Belum ada catatan masalah sesuai filter.</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(iss => {
+          const p = getPrinterById(iss.printerId);
+          const sevBadge = iss.severity === 'Berat'
+            ? 'bg-rose-100 text-rose-800'
+            : iss.severity === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800';
+          const isDone = iss.status === 'Selesai';
+          const sol = iss.solution || getSolutionFor(p ? p.brand : 'Lainnya', iss.category, iss.description);
+
+          return `
+            <div class="rounded-xl border ${isDone ? 'border-slate-200 bg-slate-50/50' : 'border-amber-200 bg-white'} p-4 space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-900">${p ? escapeHtml(p.code + ' — ' + p.brand + ' ' + p.model) : 'Printer Dihapus'}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${sevBadge}">${escapeHtml(iss.severity)}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${escapeHtml(iss.status)}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">${formatDateID(iss.date)} &bull; ${p ? escapeHtml(p.location) : '-'}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button data-toggle-issue="${iss.id}" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg transition ${isDone ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
+                    ${isDone ? 'Buka Kembali' : 'Tandai Selesai'}
+                  </button>
+                  <button data-delete-issue="${iss.id}" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg transition" title="Hapus">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-xs sm:text-sm text-slate-800 font-medium">${escapeHtml(iss.description)}</p>
+
+              <div class="rounded-lg bg-teal-50/70 border border-teal-100 p-3">
+                <p class="text-[11px] font-bold text-teal-900 mb-1">${escapeHtml(sol.title)}</p>
+                <ol class="list-decimal list-inside text-xs text-slate-700 space-y-0.5">
+                  ${sol.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+                </ol>
+              </div>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      // Render Analysis Tab
+      function renderAnalysis() {
+        const list = state.printers
+          .map(p => ({ printer: p, analysis: analyzePrinter(p) }))
+          .sort((a, b) => a.analysis.score - b.analysis.score);
+
+        const el = document.getElementById('analysis-cards-list');
+        if (list.length === 0) {
+          el.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada printer untuk dianalisis.</div>`;
+          return;
+        }
+
+        el.innerHTML = list.map(({ printer, analysis }) => {
+          const totalInks = state.inkLogs.filter(i => i.printerId === printer.id).length;
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">${escapeHtml(printer.code)}</span>
+                    <h3 class="text-base font-bold text-slate-900">${escapeHtml(printer.brand)} ${escapeHtml(printer.model)}</h3>
+                    <span class="text-xs font-bold px-3 py-0.5 rounded-full border ${analysis.badgeClass}">${analysis.statusLabel}</span>
+                  </div>
+                  <p class="text-xs text-slate-500">Lokasi: ${escapeHtml(printer.location)} &bull; Tahun: ${printer.year} (${analysis.age} tahun) &bull; Pengisian Tinta: ${totalInks}x &bull; Total Masalah: ${analysis.totalIssues} (${analysis.openCount} aktif)</p>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <div class="text-right">
+                    <p class="text-[11px] text-slate-500 font-medium">Skor Kesehatan</p>
+                    <p class="text-2xl font-extrabold text-slate-900">${analysis.score}<span class="text-xs font-normal text-slate-400">/100</span></p>
+                  </div>
+                  <div class="w-24 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${analysis.barClass}" style="width: ${analysis.score}%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <p class="font-bold text-slate-700 mb-1">Faktor Penilaian:</p>
+                  <ul class="list-disc list-inside text-slate-600 space-y-0.5">
+                    ${analysis.reasons.map(r => `<li>${r}</li>`).join('')}
+                  </ul>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                  <p class="font-bold text-slate-800 mb-0.5">Rekomendasi Keputusan MTs:</p>
+                  <p class="text-slate-700">${escapeHtml(analysis.recommendation)}</p>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Modal Detail Printer
+      function openPrinterDetail(printerId) {
+        const p = getPrinterById(printerId);
+        if (!p) return;
+        const a = analyzePrinter(p);
+        const inks = state.inkLogs.filter(i => i.printerId === p.id).sort((a, b) => b.date.localeCompare(a.date));
+        const issues = state.issueLogs.filter(i => i.printerId === p.id).sort((a, b) => b.date.localeCompare(a.date));
+
+        const content = document.getElementById('modal-detail-content');
+        content.innerHTML = `
+          <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">${escapeHtml(p.code)}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${a.badgeClass}">${a.statusLabel} (Skor ${a.score})</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 mt-1">${escapeHtml(p.brand)} ${escapeHtml(p.model)}</h3>
+              <p class="text-xs text-slate-500">${escapeHtml(p.location)} &bull; ${escapeHtml(p.inkSystem)} &bull; Pengadaan ${p.year}</p>
+            </div>
+            <button id="btn-close-detail" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <p class="font-bold text-slate-800">Rekomendasi Sistem:</p>
+            <p class="text-slate-600 mt-0.5">${escapeHtml(a.recommendation)}</p>
+          </div>
+
+          <div class="mt-5 space-y-4">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Riwayat Tinta CMYK (${inks.length})</h4>
+              ${inks.length === 0 ? '<p class="text-xs text-slate-400">Belum ada pengisian tinta.</p>' : `
+                <div class="space-y-1.5">
+                  ${inks.map(i => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-100 bg-slate-50/70 text-xs">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-semibold text-slate-700">${formatDateID(i.date)}</span>
+                        ${i.colors.map(colorBadgeHtml).join('')}
+                      </div>
+                      <span class="text-slate-500">${escapeHtml(i.volume)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Riwayat Masalah &amp; Penanganan (${issues.length})</h4>
+              ${issues.length === 0 ? '<p class="text-xs text-slate-400">Tidak ada riwayat masalah.</p>' : `
+                <div class="space-y-2">
+                  ${issues.map(iss => `
+                    <div class="p-2.5 rounded-lg border border-slate-200 text-xs">
+                      <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">${formatDateID(iss.date)} &bull; ${escapeHtml(iss.severity)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${iss.status === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(iss.status)}</span>
+                      </div>
+                      <p class="text-slate-700 mt-1">${escapeHtml(iss.description)}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+        document.getElementById('modal-detail').classList.remove('hidden');
+        document.getElementById('btn-close-detail').addEventListener('click', () => {
+          document.getElementById('modal-detail').classList.add('hidden');
+        });
+        lucide.createIcons();
+      }
+
+      // Switch Tabs
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        ['dashboard', 'printers', 'ink', 'issues', 'analysis'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+        });
+        renderAll();
+      }
+
+      function renderAll() {
+        populatePrinterSelects();
+        if (activeTab === 'dashboard') renderDashboard();
+        if (activeTab === 'printers') renderPrinters();
+        if (activeTab === 'ink') renderInkLogs();
+        if (activeTab === 'issues') {
+          renderIssues();
+          updateLiveSolutionPreview();
+        }
+        if (activeTab === 'analysis') renderAnalysis();
+        lucide.createIcons();
+      }
+
+      // Export CSV
+      function exportCSV() {
+        const headers = ['Kode Aset', 'Merk', 'Model', 'Lokasi', 'Tahun', 'Skor Kelayakan', 'Status Kelayakan', 'Total Isi Black', 'Total Isi Cyan', 'Total Isi Magenta', 'Total Isi Yellow', 'Masalah Aktif', 'Total Masalah'];
+        const rows = state.printers.map(p => {
+          const a = analyzePrinter(p);
+          const inks = state.inkLogs.filter(i => i.printerId === p.id);
+          const cnt = (c) => inks.filter(i => i.colors.includes(c)).length;
+          return [p.code, p.brand, p.model, p.location, p.year, a.score, a.statusLabel, cnt('Black'), cnt('Cyan'), cnt('Magenta'), cnt('Yellow'), a.openCount, a.totalIssues];
+        });
+        const csvContent = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `laporan_printer_mts_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Laporan CSV berhasil diunduh.');
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.addEventListener('click', (e) => {
+        const gotoBtn = e.target.closest('[data-goto]');
+        if (gotoBtn) switchTab(gotoBtn.dataset.goto);
+
+        const detailBtn = e.target.closest('[data-detail-id]');
+        if (detailBtn) openPrinterDetail(detailBtn.dataset.detailId);
+
+        const editBtn = e.target.closest('[data-edit-printer]');
+        if (editBtn) {
+          const p = getPrinterById(editBtn.dataset.editPrinter);
+          if (!p) return;
+          document.getElementById('modal-printer-title').textContent = 'Edit Data Printer';
+          document.getElementById('printer-edit-id').value = p.id;
+          document.getElementById('printer-brand').value = p.brand;
+          document.getElementById('printer-model').value = p.model;
+          document.getElementById('printer-code').value = p.code;
+          document.getElementById('printer-location').value = p.location;
+          document.getElementById('printer-year').value = p.year;
+          document.getElementById('printer-ink-system').value = p.inkSystem;
+          document.getElementById('printer-notes').value = p.notes || '';
+          document.getElementById('modal-printer').classList.remove('hidden');
+        }
+
+        const delPrinterBtn = e.target.closest('[data-delete-printer]');
+        if (delPrinterBtn) {
+          const id = delPrinterBtn.dataset.deletePrinter;
+          const p = getPrinterById(id);
+          openConfirm('Hapus Printer', `Hapus ${p ? p.brand + ' ' + p.model : 'printer ini'} beserta seluruh riwayat tinta dan masalahnya?`, () => {
+            state.printers = state.printers.filter(x => x.id !== id);
+            state.inkLogs = state.inkLogs.filter(x => x.printerId !== id);
+            state.issueLogs = state.issueLogs.filter(x => x.printerId !== id);
+            saveState();
+            renderAll();
+            showToast('Data printer berhasil dihapus.');
+          });
+        }
+
+        const delInkBtn = e.target.closest('[data-delete-ink]');
+        if (delInkBtn) {
+          const id = delInkBtn.dataset.deleteInk;
+          openConfirm('Hapus Catatan Tinta', 'Yakin ingin menghapus catatan pengisian tinta ini?', () => {
+            state.inkLogs = state.inkLogs.filter(x => x.id !== id);
+            saveState();
+            renderAll();
+            showToast('Catatan tinta dihapus.');
+          });
+        }
+
+        const toggleIssueBtn = e.target.closest('[data-toggle-issue]');
+        if (toggleIssueBtn) {
+          const iss = state.issueLogs.find(x => x.id === toggleIssueBtn.dataset.toggleIssue);
+          if (iss) {
+            iss.status = iss.status === 'Selesai' ? 'Belum Ditangani' : 'Selesai';
+            saveState();
+            renderAll();
+            showToast(`Status masalah diubah menjadi: ${iss.status}`);
+          }
+        }
+
+        const delIssueBtn = e.target.closest('[data-delete-issue]');
+        if (delIssueBtn) {
+          const id = delIssueBtn.dataset.deleteIssue;
+          openConfirm('Hapus Log Masalah', 'Yakin ingin menghapus catatan masalah ini?', () => {
+            state.issueLogs = state.issueLogs.filter(x => x.id !== id);
+            saveState();
+            renderAll();
+            showToast('Catatan masalah dihapus.');
+          });
+        }
+      });
+
+      // Modal Add/Edit Printer
+      document.getElementById('btn-open-add-printer').addEventListener('click', () => {
+        document.getElementById('modal-printer-title').textContent = 'Tambah Data Printer Baru';
+        document.getElementById('form-printer').reset();
+        document.getElementById('printer-edit-id').value = '';
+        document.getElementById('printer-year').value = CURRENT_YEAR;
+        document.getElementById('modal-printer').classList.remove('hidden');
+      });
+
+      ['btn-close-printer-modal', 'btn-cancel-printer-modal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => {
+          document.getElementById('modal-printer').classList.add('hidden');
+        });
+      });
+
+      document.getElementById('form-printer').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('printer-edit-id').value;
+        const payload = {
+          id: editId || 'prt-' + Date.now(),
+          brand: document.getElementById('printer-brand').value,
+          model: document.getElementById('printer-model').value.trim(),
+          code: document.getElementById('printer-code').value.trim(),
+          location: document.getElementById('printer-location').value.trim(),
+          year: Number(document.getElementById('printer-year').value),
+          inkSystem: document.getElementById('printer-ink-system').value,
+          notes: document.getElementById('printer-notes').value.trim()
+        };
+
+        if (editId) {
+          const idx = state.printers.findIndex(p => p.id === editId);
+          if (idx !== -1) state.printers[idx] = payload;
+          showToast('Data printer berhasil diperbarui.');
+        } else {
+          state.printers.push(payload);
+          showToast('Printer baru berhasil ditambahkan.');
+        }
+        saveState();
+        document.getElementById('modal-printer').classList.add('hidden');
+        renderAll();
+      });
+
+      // Form Ink Refill
+      document.getElementById('form-ink-refill').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const printerId = document.getElementById('ink-printer-id').value;
+        if (!printerId) {
+          showToast('Tambahkan data printer terlebih dahulu.', 'error');
+          return;
+        }
+        const colors = Array.from(document.querySelectorAll('input[name="ink-color"]:checked')).map(cb => cb.value);
+        const errEl = document.getElementById('ink-color-error');
+        if (colors.length === 0) {
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+
+        state.inkLogs.push({
+          id: 'ink-' + Date.now(),
+          printerId,
+          date: document.getElementById('ink-date').value,
+          colors,
+          volume: document.getElementById('ink-volume').value.trim() || '1 botol',
+          operator: document.getElementById('ink-operator').value.trim() || 'Petugas TU',
+          inkType: document.getElementById('ink-type-note').value.trim() || 'Original',
+          notes: document.getElementById('ink-notes').value.trim()
+        });
+        saveState();
+        document.querySelectorAll('input[name="ink-color"]').forEach(cb => { cb.checked = false; });
+        document.getElementById('ink-notes').value = '';
+        renderAll();
+        showToast(`Pengisian tinta (${colors.join(', ')}) tercatat.`);
+      });
+
+      // Form Issue Log + Live Solution Listeners
+      ['issue-printer-id', 'issue-category', 'issue-description'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateLiveSolutionPreview);
+        document.getElementById(id).addEventListener('change', updateLiveSolutionPreview);
+      });
+
+      document.getElementById('form-issue-log').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const printerId = document.getElementById('issue-printer-id').value;
+        const printer = getPrinterById(printerId);
+        if (!printer) {
+          showToast('Tambahkan data printer terlebih dahulu.', 'error');
+          return;
+        }
+        const category = document.getElementById('issue-category').value;
+        const description = document.getElementById('issue-description').value.trim();
+        const solution = getSolutionFor(printer.brand, category, description);
+
+        state.issueLogs.push({
+          id: 'iss-' + Date.now(),
+          printerId,
+          date: document.getElementById('issue-date').value,
+          severity: document.getElementById('issue-severity').value,
+          category,
+          description,
+          status: 'Belum Ditangani',
+          solution
+        });
+        saveState();
+        document.getElementById('issue-description').value = '';
+        renderAll();
+        showToast('Masalah & solusi standar merk berhasil disimpan.');
+      });
+
+      // Filters
+      ['filter-printer-search', 'filter-printer-brand', 'filter-printer-status'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderPrinters);
+        document.getElementById(id).addEventListener('change', renderPrinters);
+      });
+      ['filter-ink-printer', 'filter-ink-color'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderInkLogs);
+      });
+      ['filter-issue-printer', 'filter-issue-status'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderIssues);
+      });
+
+      // Confirm Modal
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        document.getElementById('modal-confirm').classList.add('hidden');
+        confirmCallback = null;
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        document.getElementById('modal-confirm').classList.add('hidden');
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmCallback = null;
+      });
+
+      // Backup & Export
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-download-csv-modal').addEventListener('click', exportCSV);
+      document.getElementById('btn-backup-menu').addEventListener('click', () => {
+        document.getElementById('modal-backup').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-backup').addEventListener('click', () => {
+        document.getElementById('modal-backup').classList.add('hidden');
+      });
+      document.getElementById('btn-download-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_siprinter_mts_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON berhasil diunduh.');
+      });
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const imported = JSON.parse(evt.target.result);
+            if (imported && Array.isArray(imported.printers) && Array.isArray(imported.inkLogs) && Array.isArray(imported.issueLogs)) {
+              state = imported;
+              saveState();
+              document.getElementById('modal-backup').classList.add('hidden');
+              renderAll();
+              showToast('Data berhasil dipulihkan dari file backup.');
+            } else {
+              showToast('Format file JSON tidak valid.', 'error');
+            }
+          } catch (err) {
+            showToast('Gagal membaca file JSON.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        document.getElementById('modal-backup').classList.add('hidden');
+        openConfirm('Reset Data', 'Kembalikan seluruh data ke data contoh awal? Data yang belum di-backup akan hilang.', () => {
+          state = getDefaultData();
+          saveState();
+          renderAll();
+          showToast('Data dikembalikan ke contoh awal.');
+        });
+      });
+
+      // Init default dates & render
+      const todayStr = new Date().toISOString().slice(0, 10);
+      document.getElementById('ink-date').value = todayStr;
+      document.getElementById('issue-date').value = todayStr;
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
